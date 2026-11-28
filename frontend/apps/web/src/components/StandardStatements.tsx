@@ -1,6 +1,7 @@
 import type { PlanChoice, StandardStatements as Std, StdCell, StdRow } from "@sv/api-client";
 import { useQuery } from "@tanstack/react-query";
 import { Fragment, useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import { AdjustCell, AdjustmentPlans } from "./AdjustmentPlans";
@@ -113,7 +114,15 @@ export function StandardStatements({ ticker, onShowFiled }: { ticker: string; on
                 <tbody>
                   {rows.map((r) => (
                     <tr key={r.code} className={r.total ? "total" : ""}>
-                      <th scope="row" className="l">{t(`std.item.${r.code}`)}</th>
+                      <th scope="row" className="l">
+                        <Link
+                          to={`/stock/${encodeURIComponent(ticker)}/statements/item/${encodeURIComponent(r.code)}?period=${encodeURIComponent(d.years[d.years.length - 1]?.label ?? "")}&view=${view}&freq=${period}&plan=${plan}`}
+                          style={{ color: "inherit", textDecoration: "none" }}
+                          title={t("inspect.openItemHint")}
+                        >
+                          {t(`std.item.${r.code}`)}
+                        </Link>
+                      </th>
                       {r.cells.map((c, i) => (
                         <td key={i} className={d.years[i].kind === "ttm" ? "ttm" : ""}>
                           {c ? (
@@ -155,11 +164,11 @@ export function StandardStatements({ ticker, onShowFiled }: { ticker: string; on
                 </tbody>
               </table>
             </div>
-            {sel && picked && <Lineage d={d} row={sel} year={picked.year} view={view} onShowFiled={onShowFiled} ticker={ticker} />}
+            {sel && picked && <Lineage d={d} row={sel} year={picked.year} view={view} period={period} plan={plan} onShowFiled={onShowFiled} ticker={ticker} />}
           </Fragment>
         );
       })}
-      <Ratios d={d} />
+      <Ratios d={d} ticker={ticker} view={view} period={period} plan={plan} />
       <AnalyticsPanel ticker={ticker} plan={plan} />
       <Checks d={d} isHk={isHk} />
       <AdjustmentPlans ticker={ticker} />
@@ -217,7 +226,7 @@ function AnalyticsPanel({ ticker, plan }: { ticker: string; plan: PlanChoice }) 
   );
 }
 
-function Ratios({ d }: { d: Std }) {
+function Ratios({ d, ticker, view, period, plan }: { d: Std; ticker: string; view: "latest" | "original"; period: "annual" | "quarterly"; plan: PlanChoice }) {
   const { t, f } = useI18n();
   const [picked, setPicked] = useState<{ code: string; i: number } | null>(null);
   const r = d.ratios;
@@ -263,9 +272,15 @@ function Ratios({ d }: { d: Std }) {
         </table>
       </div>
       {sel && picked && (
-        <div className="banner info" role="region" aria-label={t("std.ratioInputs")} style={{ flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
+        <div className="banner info" role="region" aria-label={t("std.ratioInputs")} style={{ flexDirection: "column", alignItems: "flex-start", gap: 6 }}>
           <strong>{t(`ratio.${picked.code}`)} · {d.years[picked.i].kind === "ttm" ? t("std.ttm") : d.years[picked.i].label}</strong>
           <span>{t("std.ratioInputs")}：{Object.entries(sel.inputs ?? {}).map(([k, v]) => inputText(k, v)).join("；")}</span>
+          <Link
+            className="btn primary small"
+            to={`/stock/${encodeURIComponent(ticker)}/statements/ratio/${encodeURIComponent(picked.code)}?period=${encodeURIComponent(d.years[picked.i].label)}&view=${view}&freq=${period}&plan=${plan}`}
+          >
+            {t("inspect.openFullDetail")} →
+          </Link>
         </div>
       )}
       <h3 style={{ margin: "8px 0 0" }}>{t("std.growth")}</h3>
@@ -342,7 +357,8 @@ function docLabel(form: string | null | undefined, url: string | null | undefine
   return isHk ? t("std.hkexDoc") : t("std.secDoc");
 }
 
-function Lineage({ d, row, year, view, onShowFiled, ticker }: { d: Std; row: StdRow; year: number; view: "latest" | "original";
+function Lineage({ d, row, year, view, period, plan, onShowFiled, ticker }: { d: Std; row: StdRow; year: number; view: "latest" | "original";
+                                                              period: "annual" | "quarterly"; plan: PlanChoice;
                                                               onShowFiled: (concept: string) => void; ticker: string }) {
   const { t } = useI18n();
   const [editing, setEditing] = useState(false);
@@ -402,9 +418,17 @@ function Lineage({ d, row, year, view, onShowFiled, ticker }: { d: Std; row: Std
       )}
       {adj?.from && <span>{t("adj.follows", { from: (c.adjusted_from != null ? groupDigits(c.adjusted_from) : "—"),
                                               items: adj.from.map((x) => (/^FY/.test(x) ? x : t(`std.item.${x}`))).join("、") })}</span>}
-      {y.kind !== "ttm" && (editing
-        ? <AdjustCell ticker={ticker} row={row} period={y.label} current={c.value} onDone={() => setEditing(false)} />
-        : <button type="button" className="btn secondary small" onClick={() => setEditing(true)}>{t("adj.edit")}</button>)}
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <Link
+          className="btn primary small"
+          to={`/stock/${encodeURIComponent(ticker)}/statements/item/${encodeURIComponent(row.code)}?period=${encodeURIComponent(y.label)}&view=${view}&freq=${period}&plan=${plan}`}
+        >
+          {t("inspect.openFullDetail")} →
+        </Link>
+        {y.kind !== "ttm" && (editing
+          ? <AdjustCell ticker={ticker} row={row} period={y.label} current={c.value} onDone={() => setEditing(false)} />
+          : <button type="button" className="btn secondary small" onClick={() => setEditing(true)}>{t("adj.edit")}</button>)}
+      </div>
       {c.change === "restated" && c.original_value != null && c.latest_value != null && (
         <span>{t(`std.change.${c.change}`, { original: groupDigits(c.original_value), latest: groupDigits(c.latest_value) })}
           {" "}{t(view === "latest" ? "std.showing.latest" : "std.showing.original")}</span>

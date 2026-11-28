@@ -11,7 +11,9 @@ import { ThemeProvider } from "./lib/theme";
 import { AccountPage } from "./pages/AccountPage";
 import { AdminPage } from "./pages/AdminPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { StatementItemDetailPage } from "./pages/StatementItemDetailPage";
 import { StockPage } from "./pages/StockPage";
+import { ValuationInspectPage } from "./pages/ValuationInspectPage";
 import { WatchlistPage } from "./pages/WatchlistPage";
 import { ComparePage } from "./pages/ComparePage";
 import { OptimizePage } from "./pages/OptimizePage";
@@ -36,6 +38,8 @@ createRoot(document.getElementById("root")!).render(
             <Route element={<Layout />}>
               <Route index element={<WatchlistPage />} />
               <Route path="stock/:ticker" element={<StockPage />} />
+              <Route path="stock/:ticker/statements/:kind/:code" element={<StatementItemDetailPage />} />
+              <Route path="stock/:ticker/valuation/inspect/:runId" element={<ValuationInspectPage />} />
               <Route path="stock/:ticker/:tab" element={<StockPage />} />
               <Route path="compare" element={<ComparePage />} />
               <Route path="optimize" element={<OptimizePage />} />

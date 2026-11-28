@@ -649,3 +649,202 @@ input[type="range"].sv-slider:focus-visible {
   line-height: 1.6;
   overflow-x: auto;
 }
+
+/* ---- Accessible Breadcrumbs (modern-web-guidance: breadcrumbs) ---- */
+.breadcrumb > ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--sv-fs-sm);
+}
+.breadcrumb > ol > li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.breadcrumb > ol > li + li::before {
+  content: "/" / "";
+  color: var(--sv-ink-400);
+}
+.breadcrumb > ol > li > a {
+  color: var(--sv-ink-700);
+  text-decoration: none;
+  border-radius: var(--sv-radius-sm);
+  padding: 2px 4px;
+}
+.breadcrumb > ol > li > a:hover,
+.breadcrumb > ol > li > a:focus-visible {
+  color: var(--sv-primary);
+  text-decoration: underline;
+  position: relative;
+  z-index: 1;
+}
+.breadcrumb > ol > li > a[aria-current="page"] {
+  color: var(--sv-ink-900);
+  font-weight: 700;
+  pointer-events: none;
+}
+@media (forced-colors: active) {
+  .breadcrumb > ol > li > a[aria-current="page"] {
+    text-decoration: underline;
+  }
+}
+
+/* ---- Graphical Calculation Flowcharts & Glossary ---- */
+.calc-eq-box {
+  background: var(--sv-sunken);
+  border: 1px solid var(--sv-line-soft);
+  border-radius: var(--sv-radius-xl);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.calc-eq-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.calc-eq-piece {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.calc-op {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--sv-track);
+  color: var(--sv-ink-900);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 14px;
+  flex: none;
+}
+.calc-op.eq {
+  background: var(--sv-primary);
+  color: var(--sv-on-primary);
+}
+.calc-node {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  border-radius: var(--sv-radius-lg);
+  border: 1px solid var(--sv-line-soft);
+  background: var(--sv-card);
+  color: var(--sv-ink-900);
+  text-decoration: none;
+  min-width: 120px;
+}
+.calc-node.primary {
+  border: 2px solid var(--sv-primary);
+  background: var(--sv-primary-weak);
+}
+.calc-node.positive {
+  border-color: var(--sv-success);
+}
+.calc-node.negative {
+  border-color: var(--sv-danger);
+}
+.calc-node.warn {
+  border-color: var(--sv-secondary);
+  background: var(--sv-secondary-weak);
+}
+.calc-node.clickable {
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+.calc-node.clickable:hover {
+  border-color: var(--sv-primary);
+  transform: translateY(-1px);
+  color: var(--sv-ink-900);
+}
+.calc-node-k {
+  font-size: var(--sv-fs-xs);
+  color: var(--sv-ink-500);
+}
+.calc-node-v {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.calc-node-s {
+  font-size: 11px;
+  color: var(--sv-ink-500);
+}
+
+.calc-pipeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+}
+.calc-step-card {
+  height: 100%;
+  background: var(--sv-sunken);
+  border: 1px solid var(--sv-line-soft);
+  border-radius: var(--sv-radius-lg);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.calc-step.active .calc-step-card {
+  border: 2px solid var(--sv-primary);
+  background: var(--sv-primary-weak);
+}
+.calc-step-card.clickable {
+  cursor: pointer;
+}
+.calc-step-card.clickable:hover {
+  border-color: var(--sv-primary);
+}
+.calc-step-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.calc-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--sv-primary);
+  color: var(--sv-on-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  flex: none;
+}
+.calc-step-val {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.glossary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 12px;
+}
+.glossary-card {
+  background: var(--sv-sunken);
+  border: 1px solid var(--sv-line-soft);
+  border-radius: var(--sv-radius-lg);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

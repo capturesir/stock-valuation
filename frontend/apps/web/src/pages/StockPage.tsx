@@ -95,6 +95,11 @@ export function StockPage() {
           </>}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button className="btn primary" type="button" onClick={() => setDrawer(true)}><Refresh size={16} />{t("stock.revalue")}</button>
+            {latest && (
+              <Link className="btn secondary" to={`/stock/${encodeURIComponent(ticker)}/valuation/inspect/${encodeURIComponent(latest.id)}`}>
+                {t("valInspect.openBtn")} →
+              </Link>
+            )}
             {latest?.has_excel && <a className="btn secondary" href={api.excelUrl(latest.id, locale)}>{t("stock.downloadExcel")}</a>}
             {latest?.has_excel && <a className="btn secondary" href={api.reportUrl(latest.id, locale)}>{t("stock.downloadReport")}</a>}
             {!inList && <button className="btn secondary" type="button" onClick={() => add.mutate()}>{t("stock.addToWatchlist")}</button>}
@@ -190,19 +195,29 @@ export function StockPage() {
       {v && latest && tab === "valuation" && (
         <>
           <section className="card" aria-labelledby="scen-h">
-            <h2 id="scen-h">{t("stock.method.dcf")}</h2>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+              <h2 id="scen-h">{t("stock.method.dcf")}</h2>
+              <Link className="btn primary small" to={`/stock/${encodeURIComponent(ticker)}/valuation/inspect/${encodeURIComponent(latest.id)}?focus=bridge`}>
+                {t("valInspect.openBtn")} →
+              </Link>
+            </div>
             <div className="scen">
               {SCEN.map((s) => (
-                <div key={s} className={s === "base" ? "base" : ""}>
+                <Link
+                  key={s}
+                  to={`/stock/${encodeURIComponent(ticker)}/valuation/inspect/${encodeURIComponent(latest.id)}?focus=bridge`}
+                  className={s === "base" ? "base" : ""}
+                  style={{ textDecoration: "none", color: "inherit", border: s === "base" ? "2px solid var(--sv-primary)" : "1px solid var(--sv-line-soft)", borderRadius: "var(--sv-radius-lg)", padding: s === "base" ? 13 : 14, background: s === "base" ? "var(--sv-primary-weak)" : undefined, display: "flex", flexDirection: "column", gap: 4 }}
+                >
                   <span className="muted">{t(`stock.scenario.${s}`)}</span><strong>{f.value(dcf(latest, s))}</strong>
-                </div>
+                </Link>
               ))}
             </div>
           </section>
           <section className="card">
             <div className="kv">
-              <div><span className="muted small">{t("stock.wacc")}</span><strong>{f.pct(latest.wacc, 2, false)}</strong></div>
-              <div><span className="muted small">{t("stock.g")}</span><strong>{f.pct(latest.terminal_g, 2, false)}</strong></div>
+              <div><span className="muted small">{t("stock.wacc")}</span><strong><Link to={`/stock/${encodeURIComponent(ticker)}/valuation/inspect/${encodeURIComponent(latest.id)}?focus=wacc`} style={{ color: "inherit" }}>{f.pct(latest.wacc, 2, false)}</Link></strong></div>
+              <div><span className="muted small">{t("stock.g")}</span><strong><Link to={`/stock/${encodeURIComponent(ticker)}/valuation/inspect/${encodeURIComponent(latest.id)}?focus=terminal`} style={{ color: "inherit" }}>{f.pct(latest.terminal_g, 2, false)}</Link></strong></div>
               <div><span className="muted small">{t("stock.verify")}</span><strong>{latest.verify_pass == null ? "—" : t(latest.verify_pass ? "stock.verify.pass" : "stock.verify.fail")}</strong></div>
               <div><span className="muted small">{t("history.col.mode")}</span><strong>{t(`run.mode.${latest.ai_mode}`)}</strong></div>
               <div><span className="muted small">{t("run.statements")}</span>
