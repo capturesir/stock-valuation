@@ -14,11 +14,11 @@
     "@sv/api-client": "workspace:*",
     "@sv/i18n": "workspace:*",
     "@sv/tokens": "workspace:*",
-    "@tanstack/react-query": "^5.62.0",
+    "@tanstack/react-query": "^5.108.4",
     "echarts": "^6.1.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^7.18.5",
+    "react-router-dom": "^7.18.6",
     "workbox-window": "^7.4.1"
   },
   "devDependencies": {
