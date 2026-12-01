@@ -384,3 +384,24 @@ def test_revenue_weighted_geographic_crp_from_library_context():
     expected = 0.45 * G.MA.CRP["US"][0] + 0.20 * G.MA.CRP["TW"][0] + 0.20 * G.MA.CRP["CN"][0] + 0.15 * G.MA.CRP["EU"][0]
     assert spec["crp"]["value"] == pytest.approx(expected, abs=1e-5)
     assert any("營收地域加權國家風險溢價" in g for g in spec["data_gaps"])
+
+
+def test_shares_in_another_class_are_rescaled_to_the_quoted_class():
+    # BRK: the balance sheet counts ~1.4m Class A equivalents while Class B (1/1,500 of an A share) is quoted.
+    fund = _fund()
+    for row in fund["bs_a"].values():
+        if row.get("Ordinary Shares Number"):
+            row["Ordinary Shares Number"] /= 1500
+    for row in fund["is_a"].values():
+        for k in ("Diluted Average Shares", "Basic Average Shares"):
+            if row.get(k):
+                row[k] /= 1500
+    spec = G.build_generic_spec(_snap(), fund, {}, use_llm=False)
+    assert spec["shares_m"] == pytest.approx(fund["info"]["impliedSharesOutstanding"] / 1e6)
+    assert any(getattr(g, "code", None) == "shares_class_rescaled" for g in spec["data_gaps"])
+    assert spec["shares_floor_detail"]["history_max_m"] == pytest.approx(spec["shares_m"], rel=0.2)
+
+
+def test_shares_of_the_quoted_class_are_left_alone():
+    spec = G.build_generic_spec(_snap(), _fund(), {}, use_llm=False)
+    assert not any(getattr(g, "code", None) == "shares_class_rescaled" for g in spec["data_gaps"])
