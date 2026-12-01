@@ -405,3 +405,25 @@ def test_shares_in_another_class_are_rescaled_to_the_quoted_class():
 def test_shares_of_the_quoted_class_are_left_alone():
     spec = G.build_generic_spec(_snap(), _fund(), {}, use_llm=False)
     assert not any(getattr(g, "code", None) == "shares_class_rescaled" for g in spec["data_gaps"])
+
+
+def test_cost_of_debt_above_cost_of_equity_falls_back_to_the_spread_rule():
+    # finance costs that carry provision unwinding (CNOOC) make interest ÷ debt exceed Ke
+    fund = _fund()
+    d0 = sorted(fund["is_a"])[-1]
+    fund["is_a"][d0]["Interest Expense"] = fund["is_a"][d0]["Interest Expense Non Operating"] = 20e9
+    spec = G.build_generic_spec(_snap(), fund, {}, use_llm=False)
+    gap = next(g for g in spec["data_gaps"] if getattr(g, "code", None) == "kd_above_ke")
+    assert gap.params["kd"] > gap.params["ke"]
+    kd = spec["discount"]["kd_pre"] if "discount" in spec else spec["kd_pre"]
+    assert (kd["value"] if isinstance(kd, dict) else kd) == pytest.approx(gap.params["fallback"])
+
+
+def test_cost_of_debt_below_cost_of_equity_is_kept():
+    fund = _fund()
+    d0 = sorted(fund["is_a"])[-1]
+    fund["is_a"][d0]["Interest Expense"] = fund["is_a"][d0]["Interest Expense Non Operating"] = 2.5e9   # 3.6% of debt
+    spec = G.build_generic_spec(_snap(), fund, {}, use_llm=False)
+    kd = spec["discount"]["kd_pre"] if "discount" in spec else spec["kd_pre"]
+    assert "利息費用" in kd["basis"]
+    assert not any(getattr(g, "code", None) == "kd_above_ke" for g in spec["data_gaps"])

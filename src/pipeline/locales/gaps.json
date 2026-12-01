@@ -84,6 +84,11 @@
   "zh-Hans": "利息费用／总债务不可用，Kd 以 Rf＋Damodaran 该国违约息差代替。",
   "en": "Interest expense / total debt is not usable; Kd is Rf plus Damodaran's default spread for the country."
  },
+ "kd_above_ke": {
+  "zh-Hant": "利息費用 ÷ 總債務 ＝ {kd:.2%}，高於股本成本 {ke:.2%}；債務的求償次序先於股東，稅前 Kd 不應高於 Ke，表示利息一行包含非借款項目（例如棄置義務的折現攤銷）或債務年內大幅變動。Kd 改以 Rf＋Damodaran 違約息差 {fallback:.2%} 計算。",
+  "zh-Hans": "利息费用 ÷ 总债务 ＝ {kd:.2%}，高于股本成本 {ke:.2%}；债务的求偿次序先于股东，税前 Kd 不应高于 Ke，表示利息一行包含非借款项目（例如弃置义务的折现摊销）或债务年内大幅变动。Kd 改以 Rf＋Damodaran 违约息差 {fallback:.2%} 计算。",
+  "en": "Interest expense ÷ total debt = {kd:.2%}, above the cost of equity of {ke:.2%}. Debt ranks ahead of equity, so a pre-tax Kd above Ke means the interest line holds items other than borrowing costs (e.g. the unwinding of decommissioning provisions) or the debt changed sharply during the year. Kd is Rf plus Damodaran's default spread, {fallback:.2%}."
+ },
  "financial_method": {
   "zh-Hant": "⚠ 金融業（銀行、保險、券商等）：債務是業務原料而非融資，FCFF 與 WACC 的定義並不適用；此結果只作參考（決定 D5），請改看估值頁的 DDM／剩餘收益（RI）／P/B–ROE 多方法估值。",
   "zh-Hans": "⚠ 金融业（银行、保险、券商等）：债务是业务原料而非融资，FCFF 与 WACC 的定义并不适用；此结果只作参考（决定 D5），请改看估值页的 DDM／剩余收益（RI）／P/B–ROE 多方法估值。",

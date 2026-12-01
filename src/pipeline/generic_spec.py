@@ -549,7 +549,8 @@ def build_generic_spec(snap: dict, fund: dict, cfg: Optional[dict] = None,
     e_mkt_model = snap["price"] * fx_mkt_to_model * shares_m
 
     kd = (interest / debt) if interest and debt and debt > 0 else None
-    if kd is None or not (0 < kd < 0.5):
+    kd_observed = kd is not None and 0 < kd < 0.5
+    if not kd_observed:
         kd = snap["rf"]["value"] + MA.DEFAULT_SPREAD.get(code, 0.005)
         gaps.append(Gap("kd_fallback"))
     # keep units consistent: debt is in currency units, E is in millions.
@@ -582,6 +583,18 @@ def build_generic_spec(snap: dict, fund: dict, cfg: Optional[dict] = None,
     from ..engine.fcff_engine import discount_block as _disc
     _d, _ = _disc(rf=rf, erp=MA.erp(snap.get("valuation_date")), crp=crp, beta_ref=_beta_ref, beta_adopted=_beta_ado,
                   kd_pre=D(kd, ""), tax=D(marginal, ""), E=D(e_mkt_model, ""), Dv=D((debt or 0.0) / 1e6, ""))
+    # Debt is senior to equity, so a pre-tax Kd above Ke means the interest line is not the cost of the debt:
+    # finance costs can include the unwinding of provisions (CNOOC: decommissioning, 9.3% on period-end debt
+    # against a Ke of 6.8%) or the debt fell sharply during the year. Kd then follows the fallback rule.
+    if kd_observed and kd > _d["ke"]["value"]:
+        kd_obs_val = kd
+        # Rf is in the model currency (local yield less that country's default spread), so the spread added back
+        # is the same country's: Kd is then at least the government's own borrowing cost
+        kd = snap["rf"]["value"] + MA.DEFAULT_SPREAD.get(crp_country, MA.DEFAULT_SPREAD.get(code, 0.005))
+        kd_observed = False
+        gaps.append(Gap("kd_above_ke", kd=kd_obs_val, ke=_d["ke"]["value"], fallback=kd))
+        _d, _ = _disc(rf=rf, erp=MA.erp(snap.get("valuation_date")), crp=crp, beta_ref=_beta_ref, beta_adopted=_beta_ado,
+                      kd_pre=D(kd, ""), tax=D(marginal, ""), E=D(e_mkt_model, ""), Dv=D((debt or 0.0) / 1e6, ""))
     wacc_est = _d["wacc"]["value"]
     ronic, ronic_note = ronic_rule(roic, wacc_est)
     if is_financial(info):
@@ -887,7 +900,7 @@ def build_generic_spec(snap: dict, fund: dict, cfg: Optional[dict] = None,
         "E_basis": f"市值 = {snap['price']} × {shares_m:.6f}m 股（{snap['price_date']} 收市，{mkt_ccy}）× 匯率 {fx_mkt_to_model:.4f} 換為 {model_ccy}",
         "rf": rf, "crp": crp,
         "kd_pre": D(kd, f"市場數據：利息費用 {interest / 1e6 if interest else 0:.3f}m ÷ 總債務 {(debt or 0) / 1e6:.3f}m ＝ {kd:.2%}"
-                    if interest and debt else f"規則假設：Rf＋違約息差 ＝ {kd:.2%}",
+                    if kd_observed else f"規則假設：Rf＋違約息差 ＝ {kd:.2%}",
                     "Yahoo Finance statements", _url(ticker, "financials"), d0),
         "tax_rate": marginal,
         "tax_rates": rules.fade_levels(tax, marginal, n),
