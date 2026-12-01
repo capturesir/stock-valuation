@@ -206,8 +206,13 @@ def statements_input(db: Session, ticker: str, plan: Optional[dict]) -> Optional
         row = db.get(AdjustmentPlan, plan["id"])
         ver = adjustments.version_row(db, row, plan["version"]) if row else None
         applied = {**plan, "adjustments": adjustments.to_adjustments(adjustments.rows(db, ver))} if ver else None
-    return {"ticker": ticker, **statements.standard_statements(db, filer, years=10, ticker=ticker, period="annual",
-                                                               plan=applied)}
+    std = {"ticker": ticker, **statements.standard_statements(db, filer, years=10, ticker=ticker, period="annual",
+                                                              plan=applied)}
+    # the generic spec needs at least two fiscal years: a filer with no 10-K yet (e.g. a new holding company,
+    # ExxonMobil Holdings 2026) keeps Yahoo's statements instead of failing the valuation
+    if sum(1 for y in std["years"] if y["kind"] == "annual") < 2:
+        return None
+    return std
 
 
 def execute(job_id: str, payload: dict) -> None:

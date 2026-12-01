@@ -589,3 +589,16 @@ def test_standard_layer_to_engine_rows():
     assert bs_a["2024-12-31"]["Total Debt"] == 54 and bs_a["2024-12-31"]["Cash Cash Equivalents And Short Term Investments"] == 40
     assert source["years"] == ["FY2024", "FY2023"] and source["dropped"] == ["FY2022"] and source["plan"]["version"] == 2
     assert "中央方案 v2" in gaps[0] and "FY2022" in gaps[1] and "Capital Lease Obligations" in gaps[2]
+
+
+def test_a_filer_without_two_fiscal_years_keeps_yahoo_statements(client, sec, monkeypatch):
+    from backend.app.db import session
+    from backend.app.services import statements, valuation
+
+    client.post(f"{API}/admin/statements/sync/EXMP")
+    with session() as db:
+        assert valuation.statements_input(db, "EXMP", None) is not None
+        real = statements.standard_statements
+        monkeypatch.setattr(statements, "standard_statements",
+                            lambda *a, **k: {**real(*a, **k), "years": [{"label": "TTM", "kind": "ttm"}]})
+        assert valuation.statements_input(db, "EXMP", None) is None      # e.g. a new holding company with no 10-K yet

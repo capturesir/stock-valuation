@@ -96,6 +96,9 @@ def report(path: Path) -> None:
         if "error" in r:
             lines.append(f"| {r['ticker']} | — | — | — | — | 錯誤：{r['error'][:80]} | — | — |")
             continue
+        if not r["years"]:
+            lines.append(f"| {r['ticker']} | {r['name']} | {r['template']} | — | — | 沒有年度數字（見說明） | — | — |")
+            continue
         g = "".join(r["grades"][y] or "—" for y in r["years"])
         fails = "；".join(sorted({f"{f['rule_id']}（{f['period']}）" for f in r["failures"]})) or "—"
         cov = sum(r["coverage"].values()), len(r["coverage"]) * r["coverage_of"]
