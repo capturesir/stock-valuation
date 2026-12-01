@@ -39,6 +39,11 @@
   "zh-Hans": "Yahoo 没有摊薄／基本加权平均股数，未计期权与可转换证券的摊薄。",
   "en": "Yahoo has no diluted/basic weighted average shares; dilution from options and convertibles is not counted."
  },
+ "shares_class_rescaled": {
+  "zh-Hant": "財報股數 {stmt:,.3f}m 與報價股類別的股數 {quoted:,.3f}m（市值 ÷ 股價）相差逾 5 倍，判斷為另一類別的股份單位（例如 BRK 以 A 股等值申報、報價為 B 股）；已改用報價股類別的股數，財報各期股數按 {factor:,.4g} 倍換算。",
+  "zh-Hans": "财报股数 {stmt:,.3f}m 与报价股类别的股数 {quoted:,.3f}m（市值 ÷ 股价）相差逾 5 倍，判断为另一类别的股份单位（例如 BRK 以 A 股等值申报、报价为 B 股）；已改用报价股类别的股数，财报各期股数按 {factor:,.4g} 倍换算。",
+  "en": "The statements' share count ({stmt:,.3f}m) is more than 5× away from the quoted class's count ({quoted:,.3f}m, market cap ÷ price), so it is taken to be in another class's units (e.g. BRK files Class A equivalents while Class B is quoted); the quoted class's count is used and every period's statement share count is scaled by {factor:,.4g}."
+ },
  "missing_da": {
   "zh-Hant": "Yahoo 未提供D&A，已用替代值或規則假設，請核對年報。",
   "zh-Hans": "Yahoo 未提供D&A，已用替代值或规则假设，请核对年报。",

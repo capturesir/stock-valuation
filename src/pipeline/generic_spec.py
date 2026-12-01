@@ -96,6 +96,8 @@ CCY_TAX_COUNTRY = {"CNY": "China", "JPY": "Japan", "KRW": "South Korea", "TWD": 
                    "SGD": "Singapore"}
 MARGINAL_TAX_SOURCE = "各地法定企業所得稅率（含一般地方稅；KPMG Corporate tax rates table、Damodaran countrytaxrates.xls，須每年覆核）"
 DEFAULT_MARGINAL_TAX = 0.25
+# statement shares vs quoted market cap ÷ price: beyond this factor either way they count another share class
+SHARE_CLASS_RATIO = 5.0
 
 # Industries whose long-term provisions are mostly asset-retirement / restoration obligations
 # (debt-like: the cash outflow is not in the FCFF forecast). Elsewhere they may be operating
@@ -431,8 +433,21 @@ def build_generic_spec(snap: dict, fund: dict, cfg: Optional[dict] = None,
         gaps.append(Gap("shares_from_info"))
     if not basic:
         raise GenericSpecError(f"{ticker} 取不到股數，無法換算每股理論價。")
+    # Share classes: the statements may count shares in another class's units than the quoted line
+    # (BRK: 1.438m Class A equivalents, while BRK-B trades ~1/1,500 of an A share). When period-end
+    # shares × price is off from the quoted market cap by more than SHARE_CLASS_RATIO, the count of the
+    # quoted class (Yahoo implied shares, or market cap ÷ price) is used and every share count read from
+    # the statements is rescaled by the same factor.
+    share_scale = 1.0
+    quoted = info.get("impliedSharesOutstanding") or (
+        info["marketCap"] / snap["price"] if info.get("marketCap") and snap.get("price") else None)
+    if quoted and not SHARE_CLASS_RATIO ** -1 <= float(basic) / float(quoted) <= SHARE_CLASS_RATIO:
+        share_scale = float(quoted) / float(basic)
+        gaps.append(Gap("shares_class_rescaled", stmt=float(basic) / 1e6, quoted=float(quoted) / 1e6, factor=share_scale))
+        basic = float(quoted)
+        basic_src = "Yahoo 報價股類別的已發行股數（財報股數與市值不符，按比例換算）"
     dil_avg, bas_avg = _val(is_a, d0, "Diluted Average Shares"), _val(is_a, d0, "Basic Average Shares")
-    dilution = max(0.0, dil_avg - bas_avg) if dil_avg and bas_avg else 0.0
+    dilution = max(0.0, dil_avg - bas_avg) * share_scale if dil_avg and bas_avg else 0.0
     shares = float(basic) + dilution
     shares_m = shares / 1e6
     shares_basis = (f"市場數據：{basic_src} {float(basic) / 1e6:,.3f}m ＋ 攤薄 {dilution / 1e6:,.3f}m"
@@ -691,7 +706,7 @@ def build_generic_spec(snap: dict, fund: dict, cfg: Optional[dict] = None,
     sbc_val = abs(_val(cf_a, d0, "Stock Based Compensation", "StockBasedCompensation") or 0.0)
     sbc_pct = (sbc_val / rev) if (sbc_val and rev) else 0.0
     sbc_mkt_pct = ((sbc_val / 1e6) / e_mkt_model) if (sbc_val and e_mkt_model) else 0.0
-    sh_hist = [v / 1e6 for v in (float(_val(bs_a, d, "Ordinary Shares Number", "Share Issued") or 0) for d in dates[:4]) if v]
+    sh_hist = [v * share_scale / 1e6 for v in (float(_val(bs_a, d, "Ordinary Shares Number", "Share Issued") or 0) for d in dates[:4]) if v]
     net_share_cagr = 0.0
     if len(sh_hist) >= 2 and sh_hist[-1] > 0:
         net_share_cagr = (sh_hist[0] / sh_hist[-1]) ** (1.0 / (len(sh_hist) - 1)) - 1.0
