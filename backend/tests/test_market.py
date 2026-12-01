@@ -187,7 +187,11 @@ def test_prices_endpoint_backfills_on_first_use(client, fake_market):
     r = client.get("/api/v1/stocks/0883.HK/prices?days=90").json()
     assert r["currency"] == "HKD" and r["error"] is None
     assert r["coverage"]["first_date"] == "2024-01-01" and r["coverage"]["bars"] > 700
-    assert 55 <= len(r["points"]) <= 70 and set(r["points"][0]) == {"date", "close", "adj_close"}
+    # the window counts back from today while the fake history ends on END, so check the window, not a fixed count
+    since = (dt.date.today() - dt.timedelta(days=90)).isoformat()
+    assert len(r["points"]) <= 70 and all(p["date"] >= since for p in r["points"])
+    if since <= END.isoformat():          # until ~90 days after END the window still holds fake bars
+        assert set(r["points"][0]) == {"date", "close", "adj_close"} and r["points"][-1]["date"] == END.isoformat()
     calls = len(fake_market.calls)
     client.get("/api/v1/stocks/0883.HK/prices?days=30")
     assert len(fake_market.calls) == calls                              # fresh: served from the database
