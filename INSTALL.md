@@ -175,6 +175,17 @@ pnpm install
 pnpm dev                               # http://localhost:5173，/api 自動轉到 :8000
 ```
 
+**用內聯網其他設備（手機、平板）測試**：
+
+```bash
+VITE_ALLOWED_HOSTS=.local pnpm dev --host   # 監聽所有位址（IPv4 與 IPv6），接受 <主機名稱>.local
+```
+
+設備可用 `http://<本機 IP>:5173` 或 `http://<主機名稱>.local:5173` 打開。注意：
+- 必須用 `--host`（不帶值），不要用 `--host 0.0.0.0`。`.local` 主機名稱經 mDNS 解析時常只得到 IPv6 位址，而 `0.0.0.0` 只監聽 IPv4，設備會連不上。Docker 發布的連接埠（例如 8080）同時監聽 IPv6，所以那邊可以連。
+- Vite 預設只接受 localhost 或 IP 位址；用主機名稱打開會顯示「Blocked request」，要以 `VITE_ALLOWED_HOSTS` 列出（逗號分隔，前置「.」代表所有子網域）。
+- API 仍只監聽 127.0.0.1，經網頁伺服器的 `/api` 轉發，不必對外開放 8000。
+
 其他指令：
 
 | 指令 | 作用 |

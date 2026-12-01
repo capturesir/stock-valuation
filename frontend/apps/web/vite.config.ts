@@ -46,6 +46,10 @@ export default defineConfig({
   ],
   server: {
     port: 5173,
+    // LAN testing (`pnpm dev --host`): Vite only answers requests addressed to localhost or an IP, so a phone
+    // opening http://<hostname>.local:5173 gets "Blocked request". List extra names, comma separated
+    // (a leading dot allows every subdomain, e.g. ".local").
+    allowedHosts: process.env.VITE_ALLOWED_HOSTS?.split(",").map((h) => h.trim()).filter(Boolean),
     proxy: { "/api": { target: process.env.VITE_API_PROXY ?? "http://127.0.0.1:8000", changeOrigin: false } },
   },
   build: {
