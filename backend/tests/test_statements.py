@@ -584,11 +584,12 @@ def test_standard_layer_to_engine_rows():
     is_a, bs_a, cf_a, gaps, source = standard_input.to_blocks(std, yahoo)
     assert sorted(is_a) == ["2023-12-31", "2024-12-31"]            # FY2022: grade C and not adjusted; FY2023 adjusted
     row = is_a["2024-12-31"]
-    assert row["Total Revenue"] == 100 and "EBIT" not in row and row["Some Row"] == 3.0 and row["Tax Rate For Calcs"] == 0.25
+    # no operating income in the standard layer: Yahoo's EBIT for the year is kept (and named in the gaps)
+    assert row["Total Revenue"] == 100 and row["EBIT"] == 1.0 and row["Some Row"] == 3.0 and row["Tax Rate For Calcs"] == 0.25
     assert cf_a["2024-12-31"]["Capital Expenditure"] == -7 and "2021-12-31" not in cf_a
     assert bs_a["2024-12-31"]["Total Debt"] == 54 and bs_a["2024-12-31"]["Cash Cash Equivalents And Short Term Investments"] == 40
     assert source["years"] == ["FY2024", "FY2023"] and source["dropped"] == ["FY2022"] and source["plan"]["version"] == 2
-    assert "中央方案 v2" in gaps[0] and "FY2022" in gaps[1] and "Capital Lease Obligations" in gaps[2]
+    assert "中央方案 v2" in gaps[0] and "FY2022" in gaps[1] and "Capital Lease Obligations" in gaps[2] and "Operating Income" in gaps[2]
 
 
 def test_a_filer_without_two_fiscal_years_keeps_yahoo_statements(client, sec, monkeypatch):

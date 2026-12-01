@@ -43,11 +43,16 @@ ROWS: dict[str, tuple[str, str, int]] = {
     "depreciation_amortization": ("cf_a", "Depreciation And Amortization", 1),
     "share_based_compensation": ("cf_a", "Stock Based Compensation", 1),
 }
-# Yahoo rows that would be read before (or instead of) a standard row and could disagree with it
-SHADOWED = {"is_a": ("Total Operating Income As Reported", "EBIT", "Operating Revenue", "Tax Rate For Calcs",
-                     "Reconciled Depreciation", "Interest Expense Non Operating"),
-            "bs_a": ("Share Issued", "Cash Cash Equivalents And Short Term Investments", "Total Debt", "Other Short Term Investments"),
-            "cf_a": ("Capital Expenditure Reported", "Purchase Of PPE", "Depreciation Amortization Depletion", "Depreciation")}
+# Yahoo rows that would be read before (or instead of) a standard row and could disagree with it; they are
+# dropped only when the standard layer has that item for the year. When it does not (e.g. JNJ and PFE present
+# no operating-income line), Yahoo's own figure for the same year is kept and the data gaps say so.
+SHADOWED = {"operating_income": ("is_a", ("Total Operating Income As Reported", "EBIT")),
+            "revenue": ("is_a", ("Operating Revenue",)),
+            "interest_expense": ("is_a", ("Interest Expense Non Operating",)),
+            "shares_outstanding": ("bs_a", ("Share Issued",)),
+            "cash": ("bs_a", ("Cash Cash Equivalents And Short Term Investments", "Other Short Term Investments")),
+            "capex": ("cf_a", ("Capital Expenditure Reported", "Purchase Of PPE")),
+            "depreciation_amortization": ("cf_a", ("Depreciation Amortization Depletion", "Depreciation", "Reconciled Depreciation"))}
 NEAR_DAYS = 10
 
 
@@ -83,16 +88,17 @@ def to_blocks(std: dict, yahoo_fund: dict) -> tuple[dict, dict, dict, list[str],
         end = dt.date.fromisoformat(y["end"])
         key = end.isoformat()
         for b in blocks:
-            row = _yahoo_row(yahoo_fund.get(b) or {}, end)
-            for name in SHADOWED[b]:
-                row.pop(name, None)
-            blocks[b][key] = row
+            blocks[b][key] = _yahoo_row(yahoo_fund.get(b) or {}, end)
         for code, (b, name, sign) in ROWS.items():
             v = _num(rows.get(code, [None] * (i + 1))[i])
             if v is not None:
                 blocks[b][key][name] = sign * v
-            else:
-                blocks[b][key].pop(name, None)
+                sb, names = SHADOWED.get(code, (b, ()))
+                for n in names:
+                    blocks["is_a" if code == "depreciation_amortization" and n == "Reconciled Depreciation" else sb][key].pop(n, None)
+            elif blocks[b][key].get(name) is not None or any(blocks[sb][key].get(n) is not None
+                                                             for sb, ns in [SHADOWED.get(code, (b, ()))] for n in ns):
+                filled.add(name)          # not filed as a separate line: Yahoo's figure for the year is kept
         # derived rows the generic spec reads
         isr, bsr = blocks["is_a"][key], blocks["bs_a"][key]
         if isr.get("Pretax Income") and isr.get("Tax Provision") is not None:

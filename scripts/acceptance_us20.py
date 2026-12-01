@@ -86,7 +86,8 @@ def report(path: Path) -> None:
     res = [json.loads((CACHE / f"{t}.json").read_text(encoding="utf-8")) for t in TICKERS if (CACHE / f"{t}.json").exists()]
     ok = [r for r in res if "error" not in r]
     grades = [g for r in ok for g in r["grades"].values() if g]
-    lines = ["# alpha.3 驗收：20 家美股（第 11 步）", "",
+    lines = ["# alpha.3 驗收（第二輪）：20 家美股", "",
+             "正式驗收見路線圖第 11 步（2026-11-28，隨 2.0.0-alpha.3 發布）；本報告由可重跑的腳本產生。", "",
              f"- 執行：{max((r['checked_at'] for r in ok), default='—')[:10]}，腳本 `scripts/acceptance_us20.py`（可重跑）。",
              f"- 範圍：{len(TICKERS)} 家（一般企業、銀行、保險），每家最近 {YEARS} 個財年；數據即時取自 SEC（companyfacts、年報 XBRL instance）與 Yahoo（交叉核對）。",
              f"- 品質等級：A {grades.count('A')}、B {grades.count('B')}、C {grades.count('C')}（共 {len(grades)} 個財年）。",
