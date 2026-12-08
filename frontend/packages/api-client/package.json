@@ -12,7 +12,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {
-    "openapi-typescript": "7.8.0",
+    "openapi-typescript": "7.13.0",
     "typescript": "5.8.3"
   }
 }
